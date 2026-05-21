@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPL Real-Time Analytics & Predictions</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="glass-bg"></div>
+    <div class="container">
+        <!-- Banner Header -->
+        <header class="glass-card header-card animate-fade-in">
+            <div class="header-left">
+                <span class="live-tag">● LIVE</span>
+                <h1 id="match-teams">Team A vs Team B</h1>
+                <p class="venue-info">🏟️ <span id="match-venue">Wankhede Stadium</span> | Pitch: <span id="pitch-type" class="badge">Flat</span> | Dew: <span id="dew-factor" class="badge">Active</span></p>
+            </div>
+            <div class="header-right">
+                <p id="toss-details">Toss: Team A elected to bowl first</p>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Grid -->
+        <div class="dashboard-grid">
+            
+            <!-- Column 1: Live Scoreboard -->
+            <div class="grid-col glass-card scoreboard-card animate-slide-up">
+                <h2>Scoreboard</h2>
+                <div class="score-main">
+                    <span class="runs-wickets" id="live-runs-wickets">0 / 0</span>
+                    <span class="overs" id="live-overs">(0.0 Overs)</span>
+                </div>
+                <div class="rates-container">
+                    <div class="rate-box">
+                        <span class="rate-lbl">CRR</span>
+                        <span class="rate-val" id="crr-val">0.00</span>
+                    </div>
+                    <div class="rate-box">
+                        <span class="rate-lbl">Target</span>
+                        <span class="rate-val" id="target-val">190</span>
+                    </div>
+                </div>
+                <hr class="divider">
+                <div class="matchups">
+                    <div class="matchup-row">
+                        <span class="lbl">Striker</span>
+                        <span class="val highlight" id="striker-name">-</span>
+                    </div>
+                    <div class="matchup-row">
+                        <span class="lbl">Bowler</span>
+                        <span class="val highlight" id="bowler-name">-</span>
+                    </div>
+                </div>
+                <hr class="divider">
+                <div class="over-balls">
+                    <span class="lbl">This Over</span>
+                    <div class="balls-timeline" id="this-over-balls">
+                        <div class="ball-node placeholder"></div>
+                        <div class="ball-node placeholder"></div>
+                        <div class="ball-node placeholder"></div>
+                        <div class="ball-node placeholder"></div>
+                        <div class="ball-node placeholder"></div>
+                        <div class="ball-node placeholder"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Column 2: Win Probability -->
+            <div class="grid-col glass-card prob-card animate-slide-up" style="animation-delay: 0.1s;">
+                <h2>Win Probability</h2>
+                <div class="chart-container">
+                    <canvas id="winProbChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Column 3: Innings Score Range & Next Ball -->
+            <div class="grid-col glass-card score-proj-card animate-slide-up" style="animation-delay: 0.2s;">
+                <h2>Score Projection</h2>
+                <div class="range-display">
+                    <div class="range-labels">
+                        <span id="proj-low">160</span>
+                        <span class="mid-proj" id="proj-mid">178</span>
+                        <span id="proj-high">195</span>
+                    </div>
+                    <div class="range-bar">
+                        <div class="range-fill" id="proj-range-fill"></div>
+                    </div>
+                    <p class="proj-desc">Projected target innings score interval (10% - 90% confidence)</p>
+                </div>
+
+                <hr class="divider">
+
+                <h2>Next-Ball Probabilities</h2>
+                <div class="next-ball-grid" id="next-ball-bars">
+                    <!-- Dynamic Prob Bars will be injected here -->
+                    <div class="prob-row-skeleton">Dot Ball</div>
+                    <div class="prob-row-skeleton">Boundary</div>
+                    <div class="prob-row-skeleton">Wicket</div>
+                </div>
+            </div>
+
+            <!-- Column 4: NLG Live Commentary & Logs -->
+            <div class="grid-col glass-card comm-card animate-slide-up" style="animation-delay: 0.3s;">
+                <h2>AI Live Commentary</h2>
+                <div class="nlg-commentary-box" id="nlg-latest-commentary">
+                    Match is preparing to start. Listening for live ball updates...
+                </div>
+                <hr class="divider">
+                <h2>Match Events</h2>
+                <div class="commentary-logs" id="commentary-feed-list">
+                    <div class="log-entry system-log">System: WebSocket connected. Awaiting stream...</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</body>
+</html>
