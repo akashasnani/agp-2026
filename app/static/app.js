@@ -252,33 +252,45 @@ function updateDashboard(data) {
     // 5. ML Win Probability Chart Data Update
     const pred = data.predictions;
     if (pred && winProbChart) {
-        // We track predictions over the game overs
-        const overLabel = score.overs.toString();
-        
-        // Prevent duplicate entries for the same over value in chart
-        if (!chartLabels.includes(overLabel)) {
-            chartLabels.push(overLabel);
+        if (data.prediction_history && Array.isArray(data.prediction_history)) {
+            // Rebuild the data arrays from prediction history (limit to last 25 entries)
+            const historyToUse = data.prediction_history.slice(-25);
+            chartLabels.length = 0;
+            teamAPredData.length = 0;
+            teamBPredData.length = 0;
             
-            const teamAProb = Math.round(pred.win_probability * 100);
-            const teamBProb = 100 - teamAProb;
-            
-            teamAPredData.push(teamAProb);
-            teamBPredData.push(teamBProb);
-            
-            // Keep chart size clean
-            if (chartLabels.length > 25) {
-                chartLabels.shift();
-                teamAPredData.shift();
-                teamBPredData.shift();
+            historyToUse.forEach(item => {
+                chartLabels.push(item.overs.toString());
+                teamAPredData.push(item.team_a_prob);
+                teamBPredData.push(item.team_b_prob);
+            });
+        } else {
+            // Fallback: incremental updates if history is not supplied
+            const overLabel = score.overs.toString();
+            if (!chartLabels.includes(overLabel)) {
+                chartLabels.push(overLabel);
+                
+                const teamAProb = Math.round(pred.win_probability * 100);
+                const teamBProb = 100 - teamAProb;
+                
+                teamAPredData.push(teamAProb);
+                teamBPredData.push(teamBProb);
+                
+                // Keep chart size clean
+                if (chartLabels.length > 25) {
+                    chartLabels.shift();
+                    teamAPredData.shift();
+                    teamBPredData.shift();
+                }
             }
-            
-            // Update labels dynamically in dataset titles
-            winProbChart.data.datasets[0].label = `${mInfo.team_a} Win %`;
-            winProbChart.data.datasets[1].label = `${mInfo.team_b} Win %`;
-            
-            updateChartGradients(mInfo.team_a, mInfo.team_b);
-            winProbChart.update();
         }
+        
+        // Update labels dynamically in dataset titles
+        winProbChart.data.datasets[0].label = `${mInfo.team_a} Win %`;
+        winProbChart.data.datasets[1].label = `${mInfo.team_b} Win %`;
+        
+        updateChartGradients(mInfo.team_a, mInfo.team_b);
+        winProbChart.update();
     }
 
     // 6. ML Score Projections Range Widget

@@ -50,14 +50,26 @@ manager = ConnectionManager()
 @app.get("/api/match-status")
 def get_match_status():
     feats = extract_features(state)
+    win_p = predictor.predict_win_probability(feats, state.innings)
     preds = {
-        "win_probability": predictor.predict_win_probability(feats, state.innings),
+        "win_probability": win_p,
         "score_projection": predictor.predict_final_score(feats),
         "next_ball": predictor.predict_next_ball_probabilities(feats)
     }
+    
+    over_val = state.overs
+    with state.lock:
+        if not state.prediction_logs or state.prediction_logs[-1]["overs"] != over_val:
+            state.prediction_logs.append({
+                "overs": over_val,
+                "team_a_prob": int(round(win_p * 100)),
+                "team_b_prob": 100 - int(round(win_p * 100))
+            })
+            
     return {
         **state.get_serializable_state(),
-        "predictions": preds
+        "predictions": preds,
+        "prediction_history": state.prediction_logs
     }
 
 @app.websocket("/ws/live")
