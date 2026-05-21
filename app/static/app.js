@@ -111,6 +111,44 @@ function initChart() {
     });
 }
 
+function updateChartGradients(teamA, teamB) {
+    if (!winProbChart) return;
+    const canvas = document.getElementById("winProbChart");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const chartHeight = canvas.clientHeight || 240;
+
+    const nameALower = (teamA || "").toLowerCase().trim();
+    let themeA = TEAM_THEMES[nameALower];
+    if (!themeA) {
+        const matchedKey = Object.keys(TEAM_THEMES).find(key => nameALower.includes(key) || key.includes(nameALower));
+        if (matchedKey) themeA = TEAM_THEMES[matchedKey];
+    }
+    const colorA_HSL = themeA ? themeA.primary : "207, 100%, 43%";
+
+    const nameBLower = (teamB || "").toLowerCase().trim();
+    let themeB = TEAM_THEMES[nameBLower];
+    if (!themeB) {
+        const matchedKey = Object.keys(TEAM_THEMES).find(key => nameBLower.includes(key) || key.includes(nameBLower));
+        if (matchedKey) themeB = TEAM_THEMES[matchedKey];
+    }
+    const colorB_HSL = themeB ? themeB.primary : "354, 84%, 55%";
+
+    const gradA = ctx.createLinearGradient(0, 0, 0, chartHeight);
+    gradA.addColorStop(0, `hsla(${colorA_HSL}, 0.25)`);
+    gradA.addColorStop(1, `hsla(${colorA_HSL}, 0.0)`);
+
+    const gradB = ctx.createLinearGradient(0, 0, 0, chartHeight);
+    gradB.addColorStop(0, `hsla(${colorB_HSL}, 0.25)`);
+    gradB.addColorStop(1, `hsla(${colorB_HSL}, 0.0)`);
+
+    winProbChart.data.datasets[0].borderColor = `hsl(${colorA_HSL})`;
+    winProbChart.data.datasets[0].backgroundColor = gradA;
+
+    winProbChart.data.datasets[1].borderColor = `hsl(${colorB_HSL})`;
+    winProbChart.data.datasets[1].backgroundColor = gradB;
+}
+
 function initWebSocket() {
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     const wsUrl = `${protocol}//${window.location.host}/ws/live`;
@@ -233,6 +271,7 @@ function updateDashboard(data) {
             winProbChart.data.datasets[0].label = `${mInfo.team_a} Win %`;
             winProbChart.data.datasets[1].label = `${mInfo.team_b} Win %`;
             
+            updateChartGradients(mInfo.team_a, mInfo.team_b);
             winProbChart.update();
         }
     }
