@@ -303,14 +303,15 @@ h2 {
     background: hsla(45, 100%, 55%, 0.25);
     border-color: var(--accent-primary);
     color: var(--accent-primary);
-    box-shadow: 0 0 8px var(--accent-glow);
+    box-shadow: 0 0 12px var(--accent-glow);
+    animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 }
 
 .ball-node.wicket {
-    background: hsla(0, 84%, 60%, 0.2);
+    background: hsla(0, 84%, 60%, 0.25);
     border-color: var(--color-red);
     color: hsl(0, 84%, 75%);
-    animation: pulse 1.2s infinite;
+    animation: wicketPulse 1.5s infinite ease-in-out;
 }
 
 /* Chart Styles */
@@ -414,15 +415,20 @@ h2 {
 .nlg-commentary-box {
     background: hsla(220, 25%, 8%, 0.5);
     border: 1px solid var(--border-color);
-    padding: 1rem;
-    border-radius: 12px;
+    padding: 1.2rem;
+    border-radius: 14px;
     font-size: 0.95rem;
     line-height: 1.5;
     font-weight: 500;
-    border-left: 4px solid var(--accent-primary);
+    border-left: 5px solid var(--accent-primary);
     min-height: 60px;
     display: flex;
     align-items: center;
+    transition: border-color 0.4s ease, background 0.4s ease;
+}
+
+.nlg-commentary-box.flash {
+    animation: flashCommentary 0.8s ease-out;
 }
 
 .commentary-logs {
@@ -486,6 +492,23 @@ h2 {
 @keyframes slideUp {
     from { opacity: 0; transform: translateY(20px); }
     to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes popIn {
+    0% { transform: scale(0.6); opacity: 0; }
+    70% { transform: scale(1.2); }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes wicketPulse {
+    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+    70% { transform: scale(1.15); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+@keyframes flashCommentary {
+    0% { background: hsla(var(--theme-primary-hsl), 0.15); }
+    100% { background: hsla(220, 25%, 8%, 0.5); }
 }
 
 .animate-fade-in {

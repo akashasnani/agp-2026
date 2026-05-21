@@ -231,7 +231,12 @@ function updateDashboard(data) {
     // 4. NLG Live Commentary
     if (data.nlg_commentary) {
         const commBox = document.getElementById("nlg-latest-commentary");
-        commBox.textContent = data.nlg_commentary;
+        if (commBox.textContent !== data.nlg_commentary) {
+            commBox.textContent = data.nlg_commentary;
+            commBox.classList.remove("flash");
+            void commBox.offsetWidth; // Trigger reflow to restart animation
+            commBox.classList.add("flash");
+        }
         
         // Log latest ball as log entry
         if (data.ball_history.length > 0) {
