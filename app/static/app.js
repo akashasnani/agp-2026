@@ -3,6 +3,47 @@ let chartLabels = [];
 let teamAPredData = [];
 let teamBPredData = [];
 
+const TEAM_THEMES = {
+    "chennai super kings": { primary: "48, 100%, 53%", accent: "210, 100%, 45%" },
+    "csk": { primary: "48, 100%, 53%", accent: "210, 100%, 45%" },
+    "mumbai indians": { primary: "207, 100%, 43%", accent: "45, 100%, 50%" },
+    "mi": { primary: "207, 100%, 43%", accent: "45, 100%, 50%" },
+    "royal challengers bengaluru": { primary: "354, 84%, 55%", accent: "45, 100%, 50%" },
+    "rcb": { primary: "354, 84%, 55%", accent: "45, 100%, 50%" },
+    "kolkata knight riders": { primary: "283, 63%, 34%", accent: "45, 100%, 50%" },
+    "kkr": { primary: "283, 63%, 34%", accent: "45, 100%, 50%" },
+    "rajasthan royals": { primary: "330, 100%, 55%", accent: "210, 100%, 45%" },
+    "rr": { primary: "330, 100%, 55%", accent: "210, 100%, 45%" },
+    "sunrisers hyderabad": { primary: "20, 100%, 55%", accent: "0, 0%, 10%" },
+    "srh": { primary: "20, 100%, 55%", accent: "0, 0%, 10%" },
+    "delhi capitals": { primary: "212, 100%, 45%", accent: "354, 84%, 55%" },
+    "dc": { primary: "212, 100%, 45%", accent: "354, 84%, 55%" },
+    "punjab kings": { primary: "352, 85%, 48%", accent: "0, 0%, 80%" },
+    "pbks": { primary: "352, 85%, 48%", accent: "0, 0%, 80%" },
+    "gujarat titans": { primary: "206, 68%, 23%", accent: "45, 85%, 65%" },
+    "gt": { primary: "206, 68%, 23%", accent: "45, 85%, 65%" },
+    "lucknow super giants": { primary: "185, 90%, 40%", accent: "350, 80%, 50%" },
+    "lsg": { primary: "185, 90%, 40%", accent: "350, 80%, 50%" }
+};
+
+function applyTeamTheme(teamName) {
+    if (!teamName) return;
+    const nameLower = teamName.toLowerCase().trim();
+    let theme = TEAM_THEMES[nameLower];
+    if (!theme) {
+        const matchedKey = Object.keys(TEAM_THEMES).find(key => nameLower.includes(key) || key.includes(nameLower));
+        if (matchedKey) theme = TEAM_THEMES[matchedKey];
+    }
+    
+    if (theme) {
+        document.documentElement.style.setProperty('--theme-primary-hsl', theme.primary);
+        document.documentElement.style.setProperty('--theme-accent-hsl', theme.accent);
+    } else {
+        document.documentElement.style.setProperty('--theme-primary-hsl', "45, 100%, 55%");
+        document.documentElement.style.setProperty('--theme-accent-hsl', "220, 25%, 25%");
+    }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     initWebSocket();
     initChart();
@@ -100,6 +141,25 @@ function initWebSocket() {
 function updateDashboard(data) {
     // 1. Header Information
     const mInfo = data.match_info;
+    const score = data.live_score;
+
+    // Determine active batting team dynamically
+    let activeBattingTeam = mInfo.team_a;
+    if (score.innings === 1) {
+        if (mInfo.toss_decision === "bat") {
+            activeBattingTeam = mInfo.toss_winner;
+        } else {
+            activeBattingTeam = (mInfo.toss_winner === mInfo.team_a) ? mInfo.team_b : mInfo.team_a;
+        }
+    } else {
+        if (mInfo.toss_decision === "field" || mInfo.toss_decision === "bowl") {
+            activeBattingTeam = mInfo.toss_winner;
+        } else {
+            activeBattingTeam = (mInfo.toss_winner === mInfo.team_a) ? mInfo.team_b : mInfo.team_a;
+        }
+    }
+    applyTeamTheme(activeBattingTeam);
+
     document.getElementById("match-teams").textContent = `${mInfo.team_a} vs ${mInfo.team_b}`;
     document.getElementById("match-venue").textContent = mInfo.venue;
     document.getElementById("pitch-type").textContent = mInfo.pitch_type;
@@ -115,7 +175,6 @@ function updateDashboard(data) {
     }
 
     // 2. Live Scoreboard Card
-    const score = data.live_score;
     document.getElementById("live-runs-wickets").textContent = `${score.score} / ${score.wickets}`;
     document.getElementById("live-overs").textContent = `(${score.overs} Overs)`;
     document.getElementById("striker-name").textContent = score.striker || "N/A";
