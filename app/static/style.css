@@ -1,12 +1,17 @@
 /* Premium Styling Custom Variables */
 :root {
+    --theme-primary-hsl: 45, 100%, 55%; /* Default IPL Gold */
+    --theme-accent-hsl: 220, 25%, 25%; /* Default IPL Accent */
+
     --bg-dark: hsl(220, 25%, 8%);
-    --card-bg: hsla(220, 25%, 12%, 0.6);
-    --border-color: hsla(220, 25%, 25%, 0.35);
+    --card-bg: hsla(var(--theme-primary-hsl), 0.06);
+    --border-color: hsla(var(--theme-primary-hsl), 0.15);
     --text-main: hsl(0, 0%, 95%);
     --text-muted: hsl(220, 15%, 70%);
-    --accent-primary: hsl(45, 100%, 55%); /* Gold / IPL Accent */
-    --accent-glow: hsla(45, 100%, 55%, 0.3);
+    --accent-primary: hsl(var(--theme-primary-hsl));
+    --accent-glow: hsla(var(--theme-primary-hsl), 0.3);
+    --accent-secondary: hsl(var(--theme-accent-hsl));
+    
     --color-green: hsl(142, 70%, 45%);
     --color-red: hsl(0, 84%, 60%);
     --color-blue: hsl(210, 100%, 50%);
@@ -38,9 +43,10 @@ body {
     width: 100%;
     height: 100%;
     z-index: -1;
-    background: radial-gradient(circle at 10% 20%, hsla(280, 50%, 20%, 0.15) 0%, transparent 40%),
-                radial-gradient(circle at 80% 80%, hsla(210, 50%, 20%, 0.2) 0%, transparent 40%),
+    background: radial-gradient(circle at 10% 20%, hsla(var(--theme-primary-hsl), 0.12) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, hsla(var(--theme-accent-hsl), 0.15) 0%, transparent 50%),
                 var(--bg-dark);
+    transition: background 0.8s ease;
 }
 
 /* Grid Layout */
@@ -52,20 +58,23 @@ body {
 /* Glassmorphic Card Style */
 .glass-card {
     background: var(--card-bg);
-    backdrop-filter: blur(16px) saturate(140%);
-    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
     border: 1px solid var(--border-color);
-    border-radius: 18px;
+    border-radius: 20px;
     padding: 1.5rem;
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-    transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), 
-                box-shadow 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+    transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), 
+                box-shadow 0.4s cubic-bezier(0.25, 0.8, 0.25, 1),
+                border-color 0.4s cubic-bezier(0.25, 0.8, 0.25, 1),
+                background 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
 .glass-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.5);
-    border-color: hsla(45, 100%, 55%, 0.2);
+    transform: translateY(-6px);
+    box-shadow: 0 16px 40px 0 hsla(var(--theme-primary-hsl), 0.12),
+                0 0 15px 0 hsla(var(--theme-primary-hsl), 0.2);
+    border-color: hsla(var(--theme-primary-hsl), 0.4);
 }
 
 /* Header/Banner Style */
