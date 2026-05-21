@@ -24,6 +24,9 @@ class MatchState:
         self.current_striker = ""
         self.current_non_striker = ""
         self.current_bowler = ""
+        self.current_striker_sr = 130.0
+        self.current_bowler_economy = 8.0
+        self.target = 0
         
         self.ball_history = []
         self.prediction_logs = []
@@ -74,7 +77,11 @@ class MatchState:
                     "wickets": self.wickets,
                     "overs": self.overs,
                     "striker": self.current_striker,
-                    "bowler": self.current_bowler
+                    "striker_sr": self.current_striker_sr,
+                    "bowler": self.current_bowler,
+                    "bowler_economy": self.current_bowler_economy,
+                    "target": self.target
                 },
                 "ball_history": self.ball_history[-6:]
             }
+

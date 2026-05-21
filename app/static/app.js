@@ -120,6 +120,8 @@ function updateDashboard(data) {
     document.getElementById("live-overs").textContent = `(${score.overs} Overs)`;
     document.getElementById("striker-name").textContent = score.striker || "N/A";
     document.getElementById("bowler-name").textContent = score.bowler || "N/A";
+    document.getElementById("target-val").textContent = score.target || "N/A";
+
     
     // CRR calculation
     const currentBalls = Math.floor(score.overs) * 6 + Math.round((score.overs % 1) * 10);

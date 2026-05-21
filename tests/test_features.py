@@ -8,3 +8,14 @@ def test_feature_extraction():
     assert feats["runs"] == 4
     assert feats["wickets"] == 0
     assert feats["balls_remaining"] == 119
+
+def test_feature_extraction_player_context():
+    state = MatchState()
+    state.pitch_type = "Green"
+    state.current_striker_sr = 145.0
+    state.current_bowler_economy = 7.5
+    feats = extract_features(state)
+    assert feats["pitch_type"] == "Green"
+    assert feats["striker_sr"] == 145.0
+    assert feats["bowler_economy"] == 7.5
+

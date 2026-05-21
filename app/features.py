@@ -19,5 +19,10 @@ def extract_features(state):
         "runs_last_12": runs_last_12,
         "wickets_last_12": wickets_last_12,
         "venue_avg_score": state.venue_avg_1st_innings,
-        "dew_factor": 1.0 if state.dew_factor else 0.0
+        "dew_factor": 1.0 if state.dew_factor else 0.0,
+        "target": state.target,
+        "pitch_type": state.pitch_type,
+        "striker_sr": state.current_striker_sr,
+        "bowler_economy": state.current_bowler_economy
     }
+

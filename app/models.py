@@ -11,15 +11,20 @@ class PredictorSuite:
         # Win probability is based on score, wickets, balls remaining, RRR vs CRR.
         # Chasing team benefits from dew factor, high wickets remaining, and lower required run rate.
         if innings == 1:
-            # Innings 1 win prob fluctuates around 50% based on project vs average venue scores
             projected = self.predict_final_score(features)["projected"]
-            diff = projected - features["venue_avg_score"]
-            prob = 1.0 / (1.0 + math.exp(-diff / 15.0))
-            return round(prob, 3)
+            pitch_type = features.get("pitch_type", "Balanced")
+            pitch_adj_total = 15.0 if pitch_type == "Flat" else (-15.0 if pitch_type in ("Green", "Dusty") else 0.0)
+            adjusted_venue_avg = features["venue_avg_score"] + pitch_adj_total
+            
+            # logit based on diff and wickets
+            diff = projected - adjusted_venue_avg
+            # Wicket penalty: slightly reduce probability as wickets are lost in 1st innings
+            logit = (diff / 15.0) - (features["wickets"] * 0.15)
+            prob = 1.0 / (1.0 + math.exp(-logit))
+            return round(min(0.99, max(0.01, prob)), 3)
         else:
             # Innings 2 win prob is based on chasing pressure
-            # Let's mock a chasing target of 190
-            target = 190
+            target = features.get("target") or 190
             runs_needed = max(0, target - features["runs"])
             balls_rem = features["balls_remaining"]
             wickets_rem = 10 - features["wickets"]
@@ -32,33 +37,70 @@ class PredictorSuite:
                 return 0.0 if runs_needed > 0 else 1.0
                 
             rrr = (runs_needed / (balls_rem / 6.0))
-            logit = 2.0 - (rrr * 0.4) + (wickets_rem * 0.3) - (runs_needed * 0.01) + (features["dew_factor"] * 0.5)
+            
+            # Context-aware offsets
+            pitch_type = features.get("pitch_type", "Balanced")
+            pitch_offset = 0.3 if pitch_type == "Flat" else (-0.3 if pitch_type in ("Green", "Dusty") else 0.0)
+            
+            striker_sr = features.get("striker_sr", 130.0)
+            sr_offset = (striker_sr - 130.0) * 0.015
+            
+            bowler_economy = features.get("bowler_economy", 8.0)
+            bowler_offset = (bowler_economy - 8.0) * 0.15
+            
+            logit = (
+                2.0 
+                - (rrr * 0.4) 
+                + (wickets_rem * 0.3) 
+                - (runs_needed * 0.01) 
+                + (features["dew_factor"] * 0.5)
+                + pitch_offset
+                + sr_offset
+                + bowler_offset
+            )
             prob = 1.0 / (1.0 + math.exp(-logit))
             return round(min(0.99, max(0.01, prob)), 3)
 
+
     def predict_final_score(self, features):
-        # Ridge Regression model for final score projection
-        # Outputs: projected, projected_low (10th percentile), projected_high (90th percentile)
-        balls_bowled = 120 - features["balls_remaining"]
+        balls_remaining = features["balls_remaining"]
+        balls_bowled = 120 - balls_remaining
+        pitch_type = features.get("pitch_type", "Balanced")
+        
+        # Pitch adjustments: +15 runs for Flat, -15 runs for Green/Dusty
+        pitch_adj_total = 0.0
+        if pitch_type == "Flat":
+            pitch_adj_total = 15.0
+        elif pitch_type in ("Green", "Dusty"):
+            pitch_adj_total = -15.0
+            
+        venue_avg = features["venue_avg_score"]
+        
         if balls_bowled == 0:
+            projected = venue_avg + pitch_adj_total
             return {
-                "projected": features["venue_avg_score"],
-                "low": features["venue_avg_score"] - 30,
-                "high": features["venue_avg_score"] + 30
+                "projected": int(round(projected)),
+                "low": int(round(projected - 30)),
+                "high": int(round(projected + 30))
             }
             
         crr = features["crr"]
         wickets = features["wickets"]
-        venue_avg = features["venue_avg_score"]
         
-        # Ridge projection: weights current run rate and historical venue average
-        pct_completed = balls_bowled / 120.0
-        projected = (features["runs"] + (crr * (120 - balls_bowled) / 6.0)) * pct_completed + (venue_avg * (1 - pct_completed))
-        # Penalize for wickets lost
-        projected -= wickets * 6.5
+        # Adjusted CRR = (CRR * 0.6) + (Venue Avg CRR * 0.4)
+        venue_avg_crr = venue_avg / 20.0
+        adjusted_crr = (crr * 0.6) + (venue_avg_crr * 0.4)
+        
+        # Pitch adjustment per over
+        pitch_adj_per_over = pitch_adj_total / 20.0
+        
+        # Projected = runs + ( (balls_remaining / 6) * (adjusted_crr + pitch_adj_per_over) * (10 - wickets) / 10.0 )
+        overs_remaining = balls_remaining / 6.0
+        projected = features["runs"] + (overs_remaining * (adjusted_crr + pitch_adj_per_over) * ((10 - wickets) / 10.0))
         
         # Uncertainty shrinks as overs complete
-        uncertainty = 35 * (1.0 - pct_completed)
+        pct_completed = balls_bowled / 120.0
+        uncertainty = 35.0 * (1.0 - pct_completed)
         
         return {
             "projected": int(round(projected)),
@@ -84,4 +126,66 @@ class PredictorSuite:
             # Middle overs: spin-friendly, lots of 1s/2s, low boundary rates
             probs = {"dot": 0.35, "1": 0.45, "2": 0.10, "3": 0.01, "4": 0.06, "6": 0.01, "wicket": 0.02}
             
-        return probs
+        # Apply Batter SR adjustments
+        striker_sr = features.get("striker_sr", 130.0)
+        sr_factor = striker_sr / 130.0
+        
+        # Apply Bowler Economy adjustments
+        bowler_economy = features.get("bowler_economy", 8.0)
+        bowler_factor = bowler_economy / 8.0
+        
+        # Pitch type adjustments
+        pitch_type = features.get("pitch_type", "Balanced")
+        
+        # Calculate combined multipliers for each outcome
+        multipliers = {
+            "dot": 1.0,
+            "1": 1.0,
+            "2": 1.0,
+            "3": 1.0,
+            "4": 1.0,
+            "6": 1.0,
+            "wicket": 1.0
+        }
+        
+        # SR adjustments
+        multipliers["6"] *= (sr_factor ** 1.5)
+        multipliers["4"] *= sr_factor
+        if sr_factor > 0:
+            multipliers["dot"] *= (1.0 / sr_factor)
+            
+        # Bowler adjustments
+        multipliers["6"] *= bowler_factor
+        multipliers["4"] *= bowler_factor
+        if bowler_factor > 0:
+            multipliers["dot"] *= (1.0 / bowler_factor)
+            multipliers["wicket"] *= (1.0 / bowler_factor)
+            
+        # Pitch adjustments
+        if pitch_type == "Flat":
+            multipliers["6"] *= 1.2
+            multipliers["4"] *= 1.2
+            multipliers["dot"] *= 0.85
+            multipliers["wicket"] *= 0.85
+        elif pitch_type in ("Green", "Dusty"):
+            multipliers["6"] *= 0.8
+            multipliers["4"] *= 0.8
+            multipliers["dot"] *= 1.15
+            multipliers["wicket"] *= 1.2
+            
+        # Apply multipliers and normalize
+        adjusted_probs = {}
+        total = 0.0
+        for outcome, base_p in probs.items():
+            adj_p = base_p * multipliers.get(outcome, 1.0)
+            adjusted_probs[outcome] = adj_p
+            total += adj_p
+            
+        # Re-normalize
+        if total > 0:
+            for outcome in adjusted_probs:
+                adjusted_probs[outcome] = round(adjusted_probs[outcome] / total, 3)
+        else:
+            adjusted_probs = probs.copy()
+            
+        return adjusted_probs

@@ -74,7 +74,8 @@ async def websocket_endpoint(websocket: WebSocket):
 
 # Start replayer in background thread
 def run_ingestion():
-    scraper.start_replayer()
+    scraper.start_ingestion()
+
 
 @app.on_event("startup")
 def startup_event():

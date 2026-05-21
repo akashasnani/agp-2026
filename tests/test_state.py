@@ -6,3 +6,9 @@ def test_match_state_update():
     assert state.score == 4
     assert state.wickets == 0
     assert state.overs == 0.1
+
+def test_state_defaults():
+    state = MatchState()
+    assert state.current_striker_sr == 130.0
+    assert state.current_bowler_economy == 8.0
+
